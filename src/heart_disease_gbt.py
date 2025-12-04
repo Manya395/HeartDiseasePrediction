@@ -1,6 +1,9 @@
 # ---------------------------------------------------------
 # Heart Disease Prediction – GBT (Safe Tuned Version)
 # ---------------------------------------------------------
+import os
+os.environ["PYSPARK_PYTHON"] = r"C:\Users\chirag\AppData\Local\Programs\Python\Python311\python.exe"
+os.environ["PYSPARK_DRIVER_PYTHON"] = r"C:\Users\chirag\AppData\Local\Programs\Python\Python311\python.exe"
 
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import round, col, when, avg, count
@@ -65,33 +68,36 @@ df.select("age", "ap_hi", "ap_lo").show(5)
 # ---------------------------------------------------------
 # 4A. RDD OPERATIONS (BDA Requirement)
 # ---------------------------------------------------------
-print("\n================ RDD OPERATIONS ================")
+# ---------------------------------------------------------
+# 4A. "RDD-LIKE" OPERATIONS USING DATAFRAME (WINDOWS SAFE)
+# ---------------------------------------------------------
 
-rdd = df.rdd
+print("\n================ RDD OPERATIONS (SIMULATED USING DATAFRAME) ================")
 
-# 1. Count
-record_count = rdd.count()
-print("Total records in RDD =", record_count)
+# 1. COUNT
+record_count = df.count()
+print("Total records =", record_count)
 
-# 2. Map Operation – extract ages
-ages_rdd = rdd.map(lambda row: row["age"])
-print("Sample ages:", ages_rdd.take(5))
+# 2. MAP → select age column
+age_df = df.select("age")
+print("Sample ages:")
+age_df.show(5)
 
-# 3. Filter – age > 50
-above_50 = ages_rdd.filter(lambda age: age > 50)
-print("People above 50 (sample):", above_50.take(5))
+# 3. FILTER → age > 50
+above_50 = df.filter(df.age > 50)
+print("People age > 50 (sample):")
+above_50.select("age").show(5)
 
-# 4. Reduce – sum of ages
-total_age = ages_rdd.reduce(lambda a, b: a + b)
+# 4. REDUCE → sum of ages
+total_age = df.agg({"age": "sum"}).collect()[0][0]
 print("Total age =", total_age)
 
-# 5. Key-Value RDD – gender count
-gender_kv = rdd.map(lambda row: (row["gender"], 1))
-gender_count = gender_kv.reduceByKey(lambda a, b: a + b).collect()
-print("Gender Count =", gender_count)
+# 5. Key-value pair → gender counts
+gender_count = df.groupBy("gender").count().collect()
+print("Gender counts:", gender_count)
 
-# 6. Compute average age
-avg_age = total_age / record_count
+# 6. Average age
+avg_age = df.agg({"age": "avg"}).collect()[0][0]
 print("Average age =", avg_age)
 
 
